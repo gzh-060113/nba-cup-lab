@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="2026 NBA 杯预测分析与模拟：小组赛战况、八强对阵、球队实力、蒙特卡洛夺冠概率、单场对阵模拟与情景推演。">
+  <meta name="theme-color" content="#1d4ed8">
+  <title>2026 NBA 杯 · 预测分析与模拟实验室</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%231d4ed8'/%3E%3Ctext x='32' y='44' font-size='30' font-family='Arial' font-weight='bold' fill='white' text-anchor='middle'%3EN%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="ambient" aria-hidden="true"><span></span><span></span></div>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="#top"><span class="brand__mark">N</span><span class="brand__text">NBA Cup <b>2026</b></span></a>
+      <nav class="nav" aria-label="导航">
+        <a href="#bracket">对阵</a><a href="#standings">积分</a><a href="#teams">球队</a>
+        <a href="#simulator">预测</a><a href="#matrix">矩阵</a><a href="#method">方法</a>
+      </nav>
+      <button class="icon-btn" id="themeToggle" type="button" aria-label="切换主题" title="切换主题">
+        <svg class="icon icon--sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+        <svg class="icon icon--moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <div class="container hero__inner">
+        <div>
+          <div class="badge"><span class="badge__dot"></span> 第 4 届 Emirates NBA Cup · 数据截至 11/29</div>
+          <h1>谁会捧起<br><span class="gradient">2026 NBA 杯？</span></h1>
+          <p class="hero__desc">小组赛已收官，八强对阵落定。这里把真实赛况、球队效率、市场赔率和一套可调节的蒙特卡洛模型放在一起——不是给结论，而是让你亲手改参数、看冠军概率怎么变。</p>
+          <div class="hero__actions">
+            <a class="btn btn--primary" href="#simulator">开始模拟 →</a>
+            <a class="btn btn--ghost" href="#bracket">先看八强对阵</a>
+          </div>
+        </div>
+        <div class="hero-card">
+          <div class="hero-card__top"><span>CHAMPION ODDS</span><span>市场共识</span></div>
+          <div id="heroOdds" class="hero-odds"></div>
+          <div class="hero-card__foot" id="heroNote">市场赔率归一化后的夺冠概率</div>
+        </div>
+      </div>
+    </section>
+
+    <div class="container facts" id="facts"></div>
+
+    <section class="container section" id="bracket">
+      <div class="section-head">
+        <div><span class="overline">KNOCKOUT STAGE</span><h2>八强对阵与赛程</h2></div>
+        <p>单场淘汰；1/4 决赛与半决赛在高种子主场，决赛中立场地。</p>
+      </div>
+      <div class="bracket-grid" id="bracketGrid"></div>
+      <div class="timeline-bar" id="timelineBar"></div>
+    </section>
+
+    <section class="container section" id="standings">
+      <div class="section-head">
+        <div><span class="overline">GROUP PLAY</span><h2>小组赛最终积分榜</h2></div>
+        <p>6 组 × 5 队，11/27 收官。点击组别切换。</p>
+      </div>
+      <div class="tabs" id="groupTabs"></div>
+      <div class="card table-card" id="groupTable"></div>
+    </section>
+
+    <section class="container section" id="teams">
+      <div class="section-head">
+        <div><span class="overline">CONTENDERS</span><h2>八强实力档案</h2></div>
+        <p>rating 为对联盟平均球队的中立场地净胜分估计；其余为 0–100 相对指标。</p>
+      </div>
+      <div class="team-grid" id="teamGrid"></div>
+    </section>
+
+    <section class="container section section--tint" id="simulator">
+      <div class="section-head">
+        <div><span class="overline">MONTE CARLO LAB</span><h2>夺冠概率模拟器</h2></div>
+        <p>可调参数跑满整轮淘汰赛，统计每队夺冠、进决赛、进四强和赢下首轮的概率。</p>
+      </div>
+
+      <div class="sim-layout">
+        <div class="card panel">
+          <span class="overline">模型参数</span>
+          <div class="param-grid" id="paramGrid"></div>
+          <div class="scenario">
+            <label class="field"><span>情景调整对象</span><select id="scenarioTeam"></select></label>
+            <label class="field"><span>实力增减 <b id="deltaValue">0.0</b> 分</span><input id="scenarioDelta" type="range" min="-4" max="4" step="0.5" value="0"></label>
+          </div>
+          <div class="sim-actions">
+            <button class="btn btn--primary" id="runSim" type="button">运行模拟</button>
+            <button class="btn btn--ghost" id="resetSim" type="button">恢复默认</button>
+            <button class="btn btn--ghost" id="exportSim" type="button">导出 CSV</button>
+          </div>
+          <p class="panel-note" id="simStatus">准备就绪。默认 5,000 次模拟。</p>
+        </div>
+
+        <div class="card panel">
+          <div class="panel__head"><span class="overline">夺冠概率</span><span class="legend-inline"><i class="dot dot--model"></i>模型 <i class="dot dot--market"></i>市场</span></div>
+          <div class="prob-chart" id="probChart"></div>
+          <div class="delta-note" id="deltaNote"></div>
+        </div>
+      </div>
+
+      <div class="sim-layout sim-layout--lower">
+        <div class="card panel">
+          <span class="overline">阶段达成概率</span>
+          <div class="stage-table" id="stageTable"></div>
+        </div>
+        <div class="card panel">
+          <span class="overline">模拟结论</span>
+          <div class="insight" id="insight"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="container section" id="h2h">
+      <div class="section-head">
+        <div><span class="overline">MATCHUP SIMULATOR</span><h2>单场对阵模拟</h2></div>
+        <p>挑两支球队，看胜率、预期净胜分，并模拟一个可复现的比分。</p>
+      </div>
+      <div class="h2h-layout">
+        <div class="card panel">
+          <div class="h2h-pickers">
+            <label class="field"><span>球队 A</span><select id="h2hA"></select></label>
+            <span class="vs">VS</span>
+            <label class="field"><span>球队 B</span><select id="h2hB"></select></label>
+          </div>
+          <label class="field"><span>比赛场地</span><select id="h2hVenue"><option value="neutral">中立场地</option><option value="a">A 主场</option><option value="b">B 主场</option></select></label>
+          <div class="h2h-result" id="h2hResult"></div>
+          <div class="h2h-actions"><button class="btn btn--primary" id="playH2H" type="button">模拟一场</button><button class="btn btn--ghost" id="seriesH2H" type="button">模拟 7 场系列赛</button></div>
+        </div>
+        <div class="card panel">
+          <span class="overline">比分分布（1,000 场）</span>
+          <div class="score-dist" id="scoreDist"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="container section" id="matrix">
+      <div class="section-head">
+        <div><span class="overline">WIN PROBABILITY MATRIX</span><h2>八强两两胜率矩阵</h2></div>
+        <p>行对列的胜率（中立场地，默认参数）。颜色越深代表优势越大。</p>
+      </div>
+      <div class="card table-card matrix-card" id="matrixCard"></div>
+    </section>
+
+    <section class="container section section--tint" id="history">
+      <div class="section-head">
+        <div><span class="overline">HISTORY & CONTEXT</span><h2>历届冠军与本届背景</h2></div>
+        <p>短程淘汰赛的偶然性，往往比纸面实力更大。</p>
+      </div>
+      <div class="history-grid" id="historyGrid"></div>
+      <div class="facts-list" id="factsList"></div>
+    </section>
+
+    <section class="container section" id="method">
+      <div class="section-head">
+        <div><span class="overline">METHODOLOGY</span><h2>模型怎么算的</h2></div>
+      </div>
+      <div class="method-grid">
+        <div class="card method-card"><span class="method-num">01</span><h3>实力差值</h3><p>以各队对联盟平均球队的中立场地净胜分 rating 为基线，再叠加近期状态、健康度、关键球能力的加权修正，得到预期净胜分 margin。</p></div>
+        <div class="card method-card"><span class="method-num">02</span><h3>胜率转换</h3><p>使用 logistic 函数 P = 1 / (1 + e^(−margin / scale))。scale 越小，强势方胜率越高；爆冷系数会把概率向 50% 压缩，模拟单场偶然性。</p></div>
+        <div class="card method-card"><span class="method-num">03</span><h3>赛程还原</h3><p>严格按真实八强对阵逐轮模拟：1/4 决赛 → 半决赛 → 决赛。高种子主场加 2.2 分，决赛为中立场地，全部计入常规赛战绩。</p></div>
+        <div class="card method-card"><span class="method-num">04</span><h3>结果统计</h3><p>重复 N 次，统计冠军、亚军、四强、首轮晋级频率；比分由联盟均值 113.5 分加正态噪声生成，仅用于观赏，不参与胜率计算。</p></div>
+      </div>
+      <div class="card sources-card">
+        <span class="overline">数据来源（截至 2026-11-29）</span>
+        <div id="sourcesList"></div>
+        <p class="disclaimer">本项目为学习与娱乐用途的建模演示，不构成任何投注建议。模型参数为主观设定，赔率仅作对照。</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer"><div class="container"><span>NBA Cup 2026 Lab · 静态站点，无外部依赖。</span><a href="#top">回到顶部 ↑</a></div></footer>
+
+  <script src="js/data.js"></script>
+  <script src="js/model.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
